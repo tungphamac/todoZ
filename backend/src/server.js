@@ -3,24 +3,30 @@ import tasksRoute from './routes/tasksRouters.js';
 import { connectDB } from './config/db.js';
 import dotenv from 'dotenv';
 import cors from 'cors';
+import path from 'path';
 
 dotenv.config();
 
 const PORT = process.env.PORT || 5001;
+const _dirname = path.resolve();
 
 const app = express();
 
-// 2. Sử dụng cors cấu hình sẵn (thay thế hoàn toàn đoạn app.use cũ)
-// Cấu hình này mở cho tất cả các bên, tự động xử lý request OPTIONS (204) cho bạn
-app.use(cors({
-    origin: '*', // Hoặc đổi thành 'http://localhost:5173' để bảo mật hơn
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization']
-}));
-
 app.use(express.json());
 
+if (process.env.NODE_ENV === 'production') {
+    app.use(cors({ origin: "http://localhost:5173" }));
+}
+
 app.use("/api/tasks", tasksRoute);
+
+if (process.env.NODE_ENV === 'production') {
+    app.use(express.static(path.join(_dirname, "../frontend/dist")));
+
+    app.get("*", (req, res) => {
+        res.sendFile(path.join(_dirname, "../frontend/dist/index.html"));
+    });
+}
 
 connectDB().then(() => {
     app.listen(PORT, () => {
